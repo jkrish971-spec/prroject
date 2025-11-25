@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cosmic Typer</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #0c0c0c, #1a1a2e);
+            color: #e0e0e0;
+            margin: 0;
+            padding: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+        .stars {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: radial-gradient(2px 2px at 20px 30px, #eee, transparent),
+                              radial-gradient(2px 2px at 40px 70px, #fff, transparent),
+                              radial-gradient(1px 1px at 90px 40px, #eee, transparent);
+            background-repeat: repeat;
+            background-size: 100px 100px;
+            animation: twinkle 4s linear infinite;
+        }
+        @keyframes twinkle {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-100px); }
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #00ffff;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 0 20px #00ffff;
+            position: relative;
+            z-index: 1;
+        }
+        h1 {
+            text-align: center;
+            color: #ff00ff;
+            text-shadow: 0 0 10px #ff00ff;
+        }
+        .difficulty, .timer, .controls {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        button {
+            background: linear-gradient(45deg, #ff00ff, #00ffff);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 15px #ff00ff;
+        }
+        .text-display {
+            font-size: 24px;
+            line-height: 1.5;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            border: 1px solid #00ffff;
+        }
+        .input-field {
+            width: 100%;
+            padding: 10px;
+            font-size: 18px;
+            background: rgba(0, 0, 0, 0.5);
+            color: #e0e0e0;
+            border: 1px solid #ff00ff;
+            border-radius: 5px;
+        }
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+        }
+        .stat {
+            text-align: center;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            border: 1px solid #00ffff;
+        }
+        .rocket {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 50px;
+            height: 50px;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23ff00ff"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>') no-repeat center;
+            animation: fly 2s ease-in-out infinite;
+        }
+        @keyframes fly {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(-10px); }
+        }
+    </style>
+</head>
+<body>
+    <div class="stars"></div>
+    <div class="container">
+        <h1>Cosmic Typer</h1>
+        <div class="difficulty">
+            <button onclick="setDifficulty('easy')">Easy</button>
+            <button onclick="setDifficulty('hard')">Hard</button>
+            <button onclick="setDifficulty('cosmic')">Cosmic</button>
+        </div>
+        <div class="timer">
+            <button onclick="setTimer(20)">20 sec</button>
+            <button onclick="setTimer(40)">40 sec</button>
+            <button onclick="setTimer(60)">60 sec</button>
+        </div>
+        <div class="controls">
+            <button onclick="startGame()">Start</button>
+            <button onclick="exitGame()">Exit</button>
+        </div>
+        <div class="text-display" id="text-display">Select difficulty and timer to start!</div>
+        <textarea class="input-field" id="input-field" placeholder="Start typing here..." disabled></textarea>
+        <div class="stats">
+            <div class="stat">WPM: <span id="wpm">0</span></div>
+            <div class="stat">Accuracy: <span id="accuracy">0%</span></div>
+            <div class="stat">Cosmic Score: <span id="score">0</span></div>
+            <div class="stat">Time Left: <span id="time-left">0</span>s</div>
+        </div>
+    </div>
+    <div class="rocket" id="rocket"></div>
+
+    <script>
+        let text = "";
+        let startTime = null;
+        let streak = 0;
+        let difficulty = null;
+        let timer = 0;
+        let countdown = null;
+
+        const texts = {
+            easy: "The quick brown fox jumps over the lazy dog.",
+            hard: "In computer science, algorithms are essential for efficient problem-solving and data processing.",
+            cosmic: "Galaxies collide in the vast universe, where black holes devour stars and quasars shine brightly."
+        };
+
+        function setDifficulty(level) {
+            difficulty = level;
+            document.getElementById('text-display').innerText = "Difficulty selected: " + level;
+        }
+
+        function setTimer(seconds) {
+            timer = seconds;
+            document.getElementById('time-left').innerText = timer;
+        }
+
+        function startGame() {
+            if (!difficulty || !timer) {
+                alert("Please select difficulty and timer!");
+                return;
+            }
+            text = texts[difficulty];
+            document.getElementById('text-display').innerText = text;
+            document.getElementById('input-field').value = "";
+            document.getElementById('input-field').disabled = false;
+            document.getElementById('input-field').focus();
+            startTime = Date.now();
+            streak = 0;
+            updateStats();
+            startCountdown(timer);
+        }
+
+        function exitGame() {
+            clearInterval(countdown);
+            document.getElementById('input-field').value = "";
+            document.getElementById('input-field').disabled = true;
+            document.getElementById('text-display').innerText = "Game exited. Select difficulty and timer to start!";
+            document.getElementById('time-left').innerText = 0;
+            updateStats();
+        }
+
+        function startCountdown(seconds) {
+            let timeLeft = seconds;
+            document.getElementById('time-left').innerText = timeLeft;
+            clearInterval(countdown);
+            countdown = setInterval(() => {
+                timeLeft--;
+                document.getElementById('time-left').innerText = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(countdown);
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function endGame() {
+            const input = document.getElementById('input-field').value;
+            const timeElapsed = (Date.now() - startTime) / 1000 / 60; // minutes
+            const wordsTyped = input.split(' ').length;
+            const wpm = Math.round(wordsTyped / timeElapsed);
+            const correctChars = text.substring(0, input.length).split('').filter((char, i) => char === input[i]).length;
+            const accuracy = Math.round((correctChars / input.length) * 100) || 0;
+            const score = Math.round(wpm * (accuracy / 100) * (1 + streak / 10));
+            alert(`Time's up! Cosmic Score: ${score}`);
+            document.getElementById('input-field').disabled = true;
+        }
+
+        document.getElementById('input-field').addEventListener('input', function() {
+            const input = this.value;
+            const timeElapsed = (Date.now() - startTime) / 1000 / 60; // minutes
+            const wordsTyped = input.split(' ').length;
+            const wpm = Math.round(wordsTyped / timeElapsed);
+            const correctChars = text.substring(0, input.length).split('').filter((char, i) => char === input[i]).length;
+            const accuracy = Math.round((correctChars / input.length) * 100) || 0;
+            const score = Math.round(wpm * (accuracy / 100) * (1 + streak / 10));
+
+            if (input === text) {
+                clearInterval(countdown);
+                alert(`Test complete! Cosmic Score: ${score}`);
+                this.disabled = true;
+            }
+
+            // Streak logic
+            if (input.length > 0 && text.startsWith(input)) {
+                streak++;
+            } else {
+                streak = 0;
+            }
+
+            updateStats(wpm, accuracy, score);
+        });
+
+        function updateStats(wpm = 0, accuracy = 0, score = 0) {
+            document.getElementById('wpm').innerText = wpm;
+            document.getElementById('accuracy').innerText = accuracy + '%';
+            document.getElementById('score').innerText = score;
+        }
+    </script>
+</body>
+</html>
